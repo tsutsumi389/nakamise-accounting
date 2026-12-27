@@ -24,7 +24,7 @@ func TestJournalBalances(t *testing.T) {
 				sum[a] += n
 			}
 		}
-		if sum[ProviderReceivable] != sum[ShopDeposit]+sum[CommissionRevenue]+sum[ConsumptionTax] {
+		if sum[ProviderReceivable]+sum[PromotionExpense] != sum[ShopDeposit]+sum[CommissionRevenue]+sum[ConsumptionTax] {
 			t.Fatalf("貸借が合いません: %v", sum)
 		}
 	}
@@ -38,6 +38,13 @@ func TestJournalBalances(t *testing.T) {
 	add(Commission("a", "s2", -299, -27, now), 2)
 	add(Commission("a", "s3", 0, 0, now), 0)
 	add(Commission("a", "s4", 5, 0, now), 1)
+	add(Promotion("a", "so", 700, now), 1)
+	add(Promotion("b", "so2", 0, now), 0)
+	add(PromotionReversal("a", "r", 200, now), 1)
+	if sum[PromotionExpense] != 500 {
+		t.Fatalf("got %v", sum)
+	}
+	sum[ShopDeposit] -= 500
 	if sum[CommissionRevenue] != 819-272+5 || sum[ConsumptionTax] != 81-27 || sum[ShopDeposit] != 299-5 {
 		t.Fatalf("got %v", sum)
 	}

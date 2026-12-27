@@ -54,7 +54,10 @@ type Invoice struct {
 	ShopName      string
 	Lines         []Line
 	ShippingFee   int64
+	Discount      int64 // 店舗のクーポンの値引き。Total は引いた後の額
 	Total         int64
+	MallDiscount  int64 // Total のうち、モールのクーポンで支払った額
+	Points        int64 // Total のうち、ポイントで支払った額
 	Taxes         []Tax
 	ShippedAt     time.Time
 	Number        string // 発行するまで空
@@ -62,7 +65,7 @@ type Invoice struct {
 	Credits       []CreditNote
 }
 
-// CreditNote は、返品で返した額の明細。
+// CreditNote は、返品した商品の額の明細。ポイントで戻した分と、モールのクーポンの分も含む。
 type CreditNote struct {
 	ReturnID      string
 	ShopID        string

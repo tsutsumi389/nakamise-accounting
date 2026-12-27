@@ -40,7 +40,7 @@ func Record(ctx context.Context, tx pgx.Tx, list []domain.Entry) error {
 		}
 		delta := e.Delta()
 		// 同時に動く処理が互いを待ち続けないよう、いつも同じ順で占有する。
-		for _, a := range []domain.Account{domain.CommissionRevenue, domain.ConsumptionTax, domain.ProviderReceivable, domain.ShopDeposit} {
+		for _, a := range []domain.Account{domain.CommissionRevenue, domain.ConsumptionTax, domain.PromotionExpense, domain.ProviderReceivable, domain.ShopDeposit} {
 			if d, ok := delta[a]; ok {
 				if err := q.AddBalance(ctx, sqlcgen.AddBalanceParams{Account: string(a), ShopID: e.ShopID, AmountYen: d}); err != nil {
 					return err
@@ -64,6 +64,7 @@ func PutInvoiceOrder(ctx context.Context, tx pgx.Tx, v *domain.Invoice) error {
 	return sqlcgen.New(tx).PutInvoiceOrder(ctx, sqlcgen.PutInvoiceOrderParams{
 		SellerOrderID: v.SellerOrderID, ShopID: v.ShopID, Buyer: v.Buyer, OrderNumber: v.OrderNumber, Position: int32(v.Position),
 		ShopName: v.ShopName, Lines: lines, ShippingFeeYen: v.ShippingFee, TotalYen: v.Total, Taxes: taxes,
+		DiscountYen: v.Discount, MallDiscountYen: v.MallDiscount, Points: v.Points,
 	})
 }
 
@@ -168,7 +169,7 @@ func (s *Store) SaveIssued(ctx context.Context, v *domain.Invoice) error {
 func invoice(r sqlcgen.Invoice) (*domain.Invoice, error) {
 	v := &domain.Invoice{
 		SellerOrderID: r.SellerOrderID, ShopID: r.ShopID, Buyer: r.Buyer, OrderNumber: r.OrderNumber, Position: int(r.Position), ShopName: r.ShopName,
-		ShippingFee: r.ShippingFeeYen, Total: r.TotalYen, ShippedAt: r.ShippedAt.Time, Number: r.Number,
+		ShippingFee: r.ShippingFeeYen, Total: r.TotalYen, Discount: r.DiscountYen, MallDiscount: r.MallDiscountYen, Points: r.Points, ShippedAt: r.ShippedAt.Time, Number: r.Number,
 		Issuer: domain.Issuer{LegalName: r.LegalName, Address: r.Address, RegistrationNumber: r.RegistrationNumber},
 	}
 	return v, errors.Join(json.Unmarshal(r.Lines, &v.Lines), json.Unmarshal(r.Taxes, &v.Taxes))

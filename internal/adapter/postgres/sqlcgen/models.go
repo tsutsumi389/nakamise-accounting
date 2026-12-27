@@ -50,6 +50,9 @@ type Invoice struct {
 	LegalName          string
 	Address            string
 	RegistrationNumber string
+	DiscountYen        int64
+	MallDiscountYen    int64
+	Points             int64
 }
 
 type Journal struct {

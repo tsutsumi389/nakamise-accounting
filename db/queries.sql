@@ -26,10 +26,12 @@ WHERE transaction_id <> '' AND ((occurred_at >= sqlc.arg(since) AND occurred_at 
 GROUP BY kind, transaction_id;
 
 -- name: PutInvoiceOrder :exec
-INSERT INTO invoices (seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO invoices (seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes,
+                      discount_yen, mall_discount_yen, points)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 ON CONFLICT (seller_order_id) DO UPDATE SET buyer = excluded.buyer, order_number = excluded.order_number, position = excluded.position,
-    shop_name = excluded.shop_name, lines = excluded.lines, shipping_fee_yen = excluded.shipping_fee_yen, total_yen = excluded.total_yen, taxes = excluded.taxes
+    shop_name = excluded.shop_name, lines = excluded.lines, shipping_fee_yen = excluded.shipping_fee_yen, total_yen = excluded.total_yen, taxes = excluded.taxes,
+    discount_yen = excluded.discount_yen, mall_discount_yen = excluded.mall_discount_yen, points = excluded.points
 WHERE invoices.order_number = '';
 
 -- name: PutInvoiceShipped :exec

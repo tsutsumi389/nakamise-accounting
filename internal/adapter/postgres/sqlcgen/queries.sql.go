@@ -88,7 +88,7 @@ func (q *Queries) GetCheckedAt(ctx context.Context) (pgtype.Timestamptz, error) 
 }
 
 const getInvoice = `-- name: GetInvoice :one
-SELECT seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes, shipped_at, number, legal_name, address, registration_number FROM invoices WHERE seller_order_id = $1 AND number <> ''
+SELECT seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes, shipped_at, number, legal_name, address, registration_number, discount_yen, mall_discount_yen, points FROM invoices WHERE seller_order_id = $1 AND number <> ''
 `
 
 func (q *Queries) GetInvoice(ctx context.Context, sellerOrderID string) (Invoice, error) {
@@ -110,6 +110,9 @@ func (q *Queries) GetInvoice(ctx context.Context, sellerOrderID string) (Invoice
 		&i.LegalName,
 		&i.Address,
 		&i.RegistrationNumber,
+		&i.DiscountYen,
+		&i.MallDiscountYen,
+		&i.Points,
 	)
 	return i, err
 }
@@ -297,7 +300,7 @@ func (q *Queries) ListDiscrepancies(ctx context.Context) ([]Discrepancy, error) 
 }
 
 const listInvoicesToIssue = `-- name: ListInvoicesToIssue :many
-SELECT seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes, shipped_at, number, legal_name, address, registration_number FROM invoices WHERE number = '' AND shipped_at IS NOT NULL AND order_number <> '' ORDER BY shipped_at LIMIT $1
+SELECT seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes, shipped_at, number, legal_name, address, registration_number, discount_yen, mall_discount_yen, points FROM invoices WHERE number = '' AND shipped_at IS NOT NULL AND order_number <> '' ORDER BY shipped_at LIMIT $1
 `
 
 func (q *Queries) ListInvoicesToIssue(ctx context.Context, limit int32) ([]Invoice, error) {
@@ -325,6 +328,9 @@ func (q *Queries) ListInvoicesToIssue(ctx context.Context, limit int32) ([]Invoi
 			&i.LegalName,
 			&i.Address,
 			&i.RegistrationNumber,
+			&i.DiscountYen,
+			&i.MallDiscountYen,
+			&i.Points,
 		); err != nil {
 			return nil, err
 		}
@@ -440,24 +446,29 @@ func (q *Queries) LockReconciliation(ctx context.Context) (pgtype.Timestamptz, e
 }
 
 const putInvoiceOrder = `-- name: PutInvoiceOrder :exec
-INSERT INTO invoices (seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO invoices (seller_order_id, shop_id, buyer, order_number, position, shop_name, lines, shipping_fee_yen, total_yen, taxes,
+                      discount_yen, mall_discount_yen, points)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 ON CONFLICT (seller_order_id) DO UPDATE SET buyer = excluded.buyer, order_number = excluded.order_number, position = excluded.position,
-    shop_name = excluded.shop_name, lines = excluded.lines, shipping_fee_yen = excluded.shipping_fee_yen, total_yen = excluded.total_yen, taxes = excluded.taxes
+    shop_name = excluded.shop_name, lines = excluded.lines, shipping_fee_yen = excluded.shipping_fee_yen, total_yen = excluded.total_yen, taxes = excluded.taxes,
+    discount_yen = excluded.discount_yen, mall_discount_yen = excluded.mall_discount_yen, points = excluded.points
 WHERE invoices.order_number = ''
 `
 
 type PutInvoiceOrderParams struct {
-	SellerOrderID  string
-	ShopID         string
-	Buyer          string
-	OrderNumber    string
-	Position       int32
-	ShopName       string
-	Lines          []byte
-	ShippingFeeYen int64
-	TotalYen       int64
-	Taxes          []byte
+	SellerOrderID   string
+	ShopID          string
+	Buyer           string
+	OrderNumber     string
+	Position        int32
+	ShopName        string
+	Lines           []byte
+	ShippingFeeYen  int64
+	TotalYen        int64
+	Taxes           []byte
+	DiscountYen     int64
+	MallDiscountYen int64
+	Points          int64
 }
 
 func (q *Queries) PutInvoiceOrder(ctx context.Context, arg PutInvoiceOrderParams) error {
@@ -472,6 +483,9 @@ func (q *Queries) PutInvoiceOrder(ctx context.Context, arg PutInvoiceOrderParams
 		arg.ShippingFeeYen,
 		arg.TotalYen,
 		arg.Taxes,
+		arg.DiscountYen,
+		arg.MallDiscountYen,
+		arg.Points,
 	)
 	return err
 }

@@ -190,6 +190,30 @@ func TestJournal(t *testing.T) {
 	}
 }
 
+// モールが負担するクーポンとポイントは費用にし、出店者には値引きの前の売上を渡す。
+func TestPromotion(t *testing.T) {
+	e := start(t)
+	at, a, b := time.Now(), newID(), newID()
+	order := confirmed("p1", a, b)
+	order.SellerOrders[0].MallDiscountYen, order.SellerOrders[0].Points = 60, 600
+	order.SellerOrders[1].Points = 1000 // カードでは何も支払わない店舗
+	returned := &orderv1.ReturnCompleted{ReturnId: newID(), SellerOrderId: a, Points: 400, MallDiscountYen: 20}
+	for range 2 {
+		e.publish("", at, order)
+		e.publish("b", at, &orderv1.SellerOrderCanceled{SellerOrderId: b, Points: 1000})
+		e.publish("a", at, returned)
+	}
+	e.settle()
+	e.balances(2000, 2000+660-420, 0, 0)
+	r, err := e.staff.GetBalances(t.Context(), connect.NewRequest(&accountingv1.GetBalancesRequest{}))
+	if err != nil || r.Msg.GetPromotionExpenseYen() != 240 {
+		t.Fatalf("got %v %v", r, err)
+	}
+	if n := e.count(`SELECT amount_yen FROM credit_notes`); n != 420 {
+		t.Fatalf("返品の明細が %d 円です", n)
+	}
+}
+
 func TestInvoice(t *testing.T) {
 	e := start(t)
 	ctx, at := t.Context(), time.Now().Add(-time.Hour).Truncate(time.Microsecond)
@@ -208,7 +232,9 @@ func TestInvoice(t *testing.T) {
 	e.publish("a", at, &fulfillmentv1.ShipmentShipped{SellerOrderId: id})
 	e.settle()
 	e.fake.set(func() { e.fake.down = true })
-	e.publish("", at.Add(-time.Hour), confirmed("p1", id, other))
+	order := confirmed("p1", id, other)
+	order.SellerOrders[0].MallDiscountYen, order.SellerOrders[0].Points = 60, 100
+	e.publish("", at.Add(-time.Hour), order)
 	e.settle()
 	if err := issue.IssueAll(ctx); err == nil {
 		t.Fatal("販売業者の情報が取れないのに発行しました")
@@ -232,7 +258,7 @@ func TestInvoice(t *testing.T) {
 		if err != nil {
 			t.Fatal(name, err)
 		}
-		if v.GetNumber() != "N-1-1" || v.GetLegalName() != "株式会社a" || v.GetRegistrationNumber() != "T1234567890123" || v.GetTotalYen() != 2660 ||
+		if v.GetNumber() != "N-1-1" || v.GetLegalName() != "株式会社a" || v.GetRegistrationNumber() != "T1234567890123" || v.GetTotalYen() != 2660 || v.GetMallDiscountYen() != 60 || v.GetPoints() != 100 ||
 			!v.GetIssuedAt().AsTime().Equal(at) || len(v.GetLines()) != 1 || v.GetTaxes()[1].GetTaxYen() != 160 {
 			t.Fatalf("%s: got %v", name, v)
 		}

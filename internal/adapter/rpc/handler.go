@@ -49,6 +49,8 @@ func (h *Handler) GetBalances(ctx context.Context, _ *connect.Request[accounting
 			res.ProviderReceivableYen += b.Amount
 		case domain.CommissionRevenue:
 			res.CommissionRevenueYen += b.Amount
+		case domain.PromotionExpense:
+			res.PromotionExpenseYen += b.Amount
 		case domain.ConsumptionTax:
 			res.ConsumptionTaxYen += b.Amount
 		case domain.ShopDeposit:

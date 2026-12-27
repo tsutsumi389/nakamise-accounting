@@ -51,6 +51,7 @@ func Invoice(v *domain.Invoice) *accountingv1.Invoice {
 	res := &accountingv1.Invoice{
 		Number: v.Number, SellerOrderId: v.SellerOrderID, OrderNumber: v.OrderNumber, ShopName: v.ShopName, LegalName: v.Issuer.LegalName,
 		Address: v.Issuer.Address, RegistrationNumber: v.Issuer.RegistrationNumber, ShippingFeeYen: v.ShippingFee, TotalYen: v.Total,
+		DiscountYen: v.Discount, MallDiscountYen: v.MallDiscount, Points: v.Points,
 		Taxes: taxes(v.Taxes), IssuedAt: timestamppb.New(v.ShippedAt),
 	}
 	for _, l := range v.Lines {
@@ -72,13 +73,16 @@ var accounts = map[domain.Account]accountingv1.Account{
 	domain.ShopDeposit:        accountingv1.Account_ACCOUNT_SHOP_DEPOSIT,
 	domain.CommissionRevenue:  accountingv1.Account_ACCOUNT_COMMISSION_REVENUE,
 	domain.ConsumptionTax:     accountingv1.Account_ACCOUNT_CONSUMPTION_TAX,
+	domain.PromotionExpense:   accountingv1.Account_ACCOUNT_PROMOTION_EXPENSE,
 }
 
 var journalKinds = map[domain.JournalKind]accountingv1.JournalKind{
-	domain.KindSale:       accountingv1.JournalKind_JOURNAL_KIND_SALE,
-	domain.KindRefund:     accountingv1.JournalKind_JOURNAL_KIND_REFUND,
-	domain.KindCommission: accountingv1.JournalKind_JOURNAL_KIND_COMMISSION,
-	domain.KindPayout:     accountingv1.JournalKind_JOURNAL_KIND_PAYOUT,
+	domain.KindSale:              accountingv1.JournalKind_JOURNAL_KIND_SALE,
+	domain.KindRefund:            accountingv1.JournalKind_JOURNAL_KIND_REFUND,
+	domain.KindCommission:        accountingv1.JournalKind_JOURNAL_KIND_COMMISSION,
+	domain.KindPayout:            accountingv1.JournalKind_JOURNAL_KIND_PAYOUT,
+	domain.KindPromotion:         accountingv1.JournalKind_JOURNAL_KIND_PROMOTION,
+	domain.KindPromotionReversal: accountingv1.JournalKind_JOURNAL_KIND_PROMOTION_REVERSAL,
 }
 
 func Entry(e domain.Entry) *accountingv1.JournalEntry {
