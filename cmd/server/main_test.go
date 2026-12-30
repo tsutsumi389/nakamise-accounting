@@ -252,7 +252,7 @@ func TestInvoice(t *testing.T) {
 	}})
 	e.settle()
 	for name, p := range map[string]authn.Principal{
-		"注文した人": buyer, "店舗": {Subject: "x", Kind: authn.KindSeller, ShopIDs: []string{"a"}}, "運営": {Subject: "x", Kind: authn.KindStaff},
+		"注文した人": buyer, "店舗": {Subject: "x", Kind: authn.KindSeller, ShopIDs: []string{"a"}}, "運営": {Subject: "x", Kind: authn.KindStaff, Roles: []string{"support"}},
 	} {
 		v, err := get(p)
 		if err != nil {
@@ -270,6 +270,8 @@ func TestInvoice(t *testing.T) {
 	wantCode(t, "他の人の請求書", err, connect.CodeNotFound)
 	_, err = get(authn.Principal{Subject: "x", Kind: authn.KindSeller, ShopIDs: []string{"b"}})
 	wantCode(t, "他の店舗の請求書", err, connect.CodePermissionDenied)
+	_, err = get(authn.Principal{Subject: "x", Kind: authn.KindStaff, Roles: []string{"product_reviewer"}})
+	wantCode(t, "担当でない運営", err, connect.CodePermissionDenied)
 	_, err = get(authn.Principal{Subject: "buyer", Kind: authn.KindGuest})
 	wantCode(t, "ログイン前", err, connect.CodePermissionDenied)
 	id = other
