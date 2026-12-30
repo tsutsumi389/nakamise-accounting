@@ -39,7 +39,7 @@ func (u Invoice) Get(ctx context.Context, sellerOrderID string) (*domain.Invoice
 		}
 		return v, nil
 	}
-	return v, authn.RequireShop(ctx, v.ShopID)
+	return v, authn.RequireShopOrStaff(ctx, v.ShopID, "accountant", "support", "admin")
 }
 
 // Run は、発送した注文の請求書を ctx が終わるまで発行し続ける。複数台で動かしてもよい。
