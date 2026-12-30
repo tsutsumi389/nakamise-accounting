@@ -110,7 +110,7 @@ func confirmed(payment, a, b string) *orderv1.OrderConfirmed {
 	return &orderv1.OrderConfirmed{OrderId: newID(), OrderNumber: "N-1", BuyerSubject: "buyer", PaymentId: payment, SellerOrders: []*orderv1.SellerOrder{
 		{
 			Id: a, ShopId: "a", ShopName: "うつわ屋", ShippingFeeYen: 500, TotalYen: 2660,
-			Lines: []*orderv1.OrderLine{{SkuId: "s", ProductName: "茶", UnitPriceYen: 1080, Quantity: 2, AmountYen: 2160, TaxCategory: catalogv1.TaxCategory_TAX_CATEGORY_REDUCED}},
+			Lines: []*orderv1.OrderLine{{SkuId: "s", ProductName: "茶", UnitPriceYen: 1000, Quantity: 2, OptionsYen: 160, AmountYen: 2160, TaxCategory: catalogv1.TaxCategory_TAX_CATEGORY_REDUCED}},
 			Taxes: []*orderv1.TaxSummary{
 				{TaxCategory: catalogv1.TaxCategory_TAX_CATEGORY_STANDARD, RateBps: 1000, TaxableYen: 500, TaxYen: 45},
 				{TaxCategory: catalogv1.TaxCategory_TAX_CATEGORY_REDUCED, RateBps: 800, TaxableYen: 2160, TaxYen: 160},
@@ -259,7 +259,7 @@ func TestInvoice(t *testing.T) {
 			t.Fatal(name, err)
 		}
 		if v.GetNumber() != "N-1-1" || v.GetLegalName() != "株式会社a" || v.GetRegistrationNumber() != "T1234567890123" || v.GetTotalYen() != 2660 || v.GetMallDiscountYen() != 60 || v.GetPoints() != 100 ||
-			!v.GetIssuedAt().AsTime().Equal(at) || len(v.GetLines()) != 1 || v.GetTaxes()[1].GetTaxYen() != 160 {
+			!v.GetIssuedAt().AsTime().Equal(at) || len(v.GetLines()) != 1 || v.GetLines()[0].GetOptionsYen() != 160 || v.GetTaxes()[1].GetTaxYen() != 160 {
 			t.Fatalf("%s: got %v", name, v)
 		}
 		if c := v.GetCredits(); len(c) != 1 || c[0].GetNumber() != "N-1-1-R1" || c[0].GetTaxes()[0].GetTaxYen() != 80 {

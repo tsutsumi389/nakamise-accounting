@@ -25,7 +25,7 @@ func Lines(list []*orderv1.OrderLine) []domain.Line {
 	for i, l := range list {
 		res[i] = domain.Line{
 			SKUID: l.GetSkuId(), ProductID: l.GetProductId(), ProductName: l.GetProductName(), SKUName: l.GetSkuName(), ImageURL: l.GetImageUrl(),
-			UnitPrice: l.GetUnitPriceYen(), Quantity: l.GetQuantity(), Amount: l.GetAmountYen(), Tax: fromCategory[l.GetTaxCategory()],
+			UnitPrice: l.GetUnitPriceYen(), Quantity: l.GetQuantity(), Options: l.GetOptionsYen(), Amount: l.GetAmountYen(), Tax: fromCategory[l.GetTaxCategory()],
 		}
 	}
 	return res
@@ -57,7 +57,7 @@ func Invoice(v *domain.Invoice) *accountingv1.Invoice {
 	for _, l := range v.Lines {
 		res.Lines = append(res.Lines, &orderv1.OrderLine{
 			SkuId: l.SKUID, ProductId: l.ProductID, ProductName: l.ProductName, SkuName: l.SKUName, ImageUrl: l.ImageURL,
-			UnitPriceYen: l.UnitPrice, Quantity: l.Quantity, AmountYen: l.Amount, TaxCategory: toCategory[l.Tax],
+			UnitPriceYen: l.UnitPrice, Quantity: l.Quantity, OptionsYen: l.Options, AmountYen: l.Amount, TaxCategory: toCategory[l.Tax],
 		})
 	}
 	for i, c := range v.Credits {
