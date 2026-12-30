@@ -25,6 +25,7 @@ type Line struct {
 	ImageURL    string      `json:"image_url"`
 	UnitPrice   int64       `json:"unit_price"`
 	Quantity    int64       `json:"quantity"`
+	Options     int64       `json:"options,omitempty"` // 包装や名入れなどの追加の料金。Amount に含む
 	Amount      int64       `json:"amount"`
 	Tax         TaxCategory `json:"tax"`
 }
