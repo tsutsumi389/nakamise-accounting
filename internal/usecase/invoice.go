@@ -26,7 +26,7 @@ type Invoice struct {
 
 // Get は請求書を返す。会員には、自分の注文のものだけを見せる。
 func (u Invoice) Get(ctx context.Context, sellerOrderID string) (*domain.Invoice, error) {
-	if err := authn.RequireKind(ctx, authn.KindMember, authn.KindSeller, authn.KindStaff, authn.KindService); err != nil {
+	if err := authn.RequireKind(ctx, authn.KindMember, authn.KindSeller, authn.KindStaff); err != nil {
 		return nil, err
 	}
 	v, err := u.Store.GetInvoice(ctx, sellerOrderID)
